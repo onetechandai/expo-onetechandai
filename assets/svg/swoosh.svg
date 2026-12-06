@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 300" width="250" height="300">
+<defs>
+<linearGradient id="sw" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#5E9CF8"/><stop offset=".55" stop-color="#2563EB"/><stop offset="1" stop-color="#0B3F8F"/>
+</linearGradient>
+<clipPath id="cp"><path d="M62 0h188v300H146C66 300 14 236 14 150 14 94 36 42 62 0z"/></clipPath>
+</defs>
+<path d="M84 0h166v282H154C86 282 44 226 44 148 44 96 62 40 84 0z" fill="#BFD9FB" opacity=".45"/>
+<g clip-path="url(#cp)">
+<path d="M62 0h188v300H146C66 300 14 236 14 150 14 94 36 42 62 0z" fill="url(#sw)"/>
+<g opacity=".2" fill="#fff">
+<rect x="78" y="140" width="38" height="160" rx="4"/><rect x="124" y="104" width="48" height="196" rx="4"/>
+<rect x="180" y="148" width="34" height="152" rx="4"/><rect x="222" y="116" width="42" height="184" rx="4"/></g>
+<g opacity=".42" fill="#fff">
+<rect x="132" y="120" width="8" height="8" rx="1.5"/><rect x="144" y="120" width="8" height="8" rx="1.5"/>
+<rect x="156" y="120" width="8" height="8" rx="1.5"/><rect x="132" y="136" width="8" height="8" rx="1.5"/>
+<rect x="144" y="136" width="8" height="8" rx="1.5"/><rect x="156" y="136" width="8" height="8" rx="1.5"/>
+<rect x="230" y="130" width="8" height="8" rx="1.5"/><rect x="242" y="130" width="8" height="8" rx="1.5"/>
+<rect x="86" y="156" width="8" height="8" rx="1.5"/><rect x="98" y="156" width="8" height="8" rx="1.5"/></g>
+<path d="M14 198c60 38 150 24 210-18 34-24 54-42 64-54v174H14z" fill="#fff" opacity=".1"/>
+</g></svg>
