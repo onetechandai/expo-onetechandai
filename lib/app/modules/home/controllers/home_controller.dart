@@ -16,19 +16,27 @@ class HomeController extends GetxController {
   final RxList<VisionApp> items = <VisionApp>[].obs;
   final Rx<HomeState> state = HomeState.loading.obs;
 
-  /// Non-null when the catalog came from cache or the bundled set.
+  /// Where the catalog on screen came from. Anything other than
+  /// [CatalogSource.live] means the network failed and the user is looking at
+  /// cached or bundled data — which has no product links in it.
+  final Rx<CatalogSource> source = CatalogSource.bundled.obs;
+
+  /// True while a manual retry is in flight.
+  final RxBool reconnecting = false.obs;
+
+  /// Set when the live call failed but something was still shown.
   final RxnString notice = RxnString();
 
   final ScrollController scroll = ScrollController();
   final RxBool showFab = true.obs;
+
+  bool get isOffline => source.value != CatalogSource.live;
 
   @override
   void onInit() {
     super.onInit();
     scroll.addListener(_onScroll);
 
-    // The splash already fetched; use that rather than hitting the network
-    // a second time on the first frame.
     final warmed = Get.arguments;
     if (warmed is CatalogResult) {
       _apply(warmed);
@@ -48,9 +56,39 @@ class HomeController extends GetxController {
     if (result.items.isNotEmpty) _apply(result);
   }
 
+  /// Manual retry from the offline strip or a disabled Try Now button.
+  Future<void> retry() async {
+    if (reconnecting.value) return;
+    reconnecting.value = true;
+    try {
+      final result = await _repo.fetchCatalog();
+      _apply(result);
+      if (result.source == CatalogSource.live) {
+        Get.snackbar(
+          'Back online',
+          'Catalog updated.',
+          snackPosition: SnackPosition.BOTTOM,
+          margin: const EdgeInsets.all(16),
+          duration: const Duration(milliseconds: 1600),
+        );
+      } else {
+        Get.snackbar(
+          'Still offline',
+          'Check your internet connection and try again.',
+          snackPosition: SnackPosition.BOTTOM,
+          margin: const EdgeInsets.all(16),
+          duration: const Duration(seconds: 3),
+        );
+      }
+    } finally {
+      reconnecting.value = false;
+    }
+  }
+
   void _apply(CatalogResult result) {
     // Never re-sort: the API already returns admin drag-and-drop order.
     items.assignAll(result.items);
+    source.value = result.source;
     notice.value = result.warning;
     state.value = result.items.isEmpty ? HomeState.empty : HomeState.ready;
   }
@@ -72,20 +110,45 @@ class HomeController extends GetxController {
     );
   }
 
-  /// Opens the product. Prefers the in-app WebView so the visitor stays inside
-  /// the app; falls back to the system browser if the WebView cannot start.
+  /// What the Try Now button should say for a given product.
+  ///
+  /// A missing link means two different things, and telling a visitor the
+  /// wrong one wastes their time: offline, the link exists but we cannot see
+  /// it; online, admin genuinely has not set one.
+  String labelFor(VisionApp item) {
+    if (item.hasUrl) return 'Start the walkthrough';
+    if (reconnecting.value) return 'Connecting…';
+    if (isOffline) return 'Check your connection';
+    return 'Link not set yet';
+  }
+
+  IconData iconFor(VisionApp item) {
+    if (item.hasUrl) return Icons.arrow_forward_rounded;
+    if (reconnecting.value) return Icons.sync_rounded;
+    if (isOffline) return Icons.wifi_off_rounded;
+    return Icons.info_outline_rounded;
+  }
+
+  /// Opens the product, or retries the connection when that is the real
+  /// problem. Never leaves a tap with nothing happening.
   Future<void> openProduct(VisionApp item) async {
-    if (!item.hasUrl) {
-      Get.snackbar(
-        'No link yet',
-        'This product has no address set in admin.',
-        snackPosition: SnackPosition.BOTTOM,
-        margin: const EdgeInsets.all(16),
-        duration: const Duration(seconds: 3),
-      );
+    if (item.hasUrl) {
+      Get.toNamed(Routes.productView, arguments: item);
       return;
     }
-    Get.toNamed(Routes.productView, arguments: item);
+
+    if (isOffline) {
+      await retry();
+      return;
+    }
+
+    Get.snackbar(
+      'No link yet',
+      'This product has no address set in the admin panel.',
+      snackPosition: SnackPosition.BOTTOM,
+      margin: const EdgeInsets.all(16),
+      duration: const Duration(seconds: 3),
+    );
   }
 
   Future<void> openExternally(String url) async {

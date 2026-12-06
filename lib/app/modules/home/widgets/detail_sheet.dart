@@ -6,8 +6,8 @@ import '../../../core/constants/station_palette.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/press_scale.dart';
-import '../../../core/widgets/shine_button.dart';
 import '../../../data/models/vision_app_model.dart';
+import '../../../data/repositories/vision_repository.dart';
 import '../controllers/home_controller.dart';
 import 'station_card.dart';
 
@@ -142,22 +142,42 @@ class DetailSheet extends StatelessWidget {
                     SizedBox(height: 2.2.h),
                     _Credentials(item: item, controller: controller),
                   ],
-                  SizedBox(height: 2.8.h),
-                  ShineButton(
-                    label: item.hasUrl
-                        ? 'Start the walkthrough'
-                        : 'Link not set yet',
-                    gradient: c.button,
-                    glowColor: c.accent,
-                    expand: true,
-                    animate: item.hasUrl,
-                    icon: item.hasUrl
-                        ? Icons.arrow_forward_rounded
-                        : Icons.info_outline_rounded,
-                    onTap: () {
-                      Get.back<void>();
-                      controller.openProduct(item);
-                    },
+                  SizedBox(height: 2.6.h),
+                  Obx(() {
+                    // Read both observables first, on every build. When the
+                    // item has a link, labelFor() returns before touching
+                    // them — and GetX throws on an Obx that reads nothing.
+                    final busy = controller.reconnecting.value;
+                    final source = controller.source.value;
+                    assert(busy == busy && source == source);
+
+                    return _SheetCta(
+                      label: controller.labelFor(item),
+                      icon: controller.iconFor(item),
+                      gradient: c.button,
+                      glow: c.accent,
+                      onTap: () {
+                        // Offline: stay on the sheet and retry, so the visitor
+                        // sees the result rather than being dropped back to
+                        // the grid with nothing changed.
+                        if (item.hasUrl) Get.back<void>();
+                        controller.openProduct(item);
+                      },
+                    );
+                  }),
+                  Obx(
+                    () => (controller.source.value != CatalogSource.live &&
+                            !item.hasUrl)
+                        ? Padding(
+                            padding: EdgeInsets.only(top: 1.2.h),
+                            child: Text(
+                              'Showing a saved copy of the catalog. '
+                              'Product links need a connection.',
+                              textAlign: TextAlign.center,
+                              style: AppText.footnote,
+                            ),
+                          )
+                        : const SizedBox.shrink(),
                   ),
                 ],
               ),
@@ -265,6 +285,66 @@ class _Row extends StatelessWidget {
             Text(value, style: AppText.credValue),
             SizedBox(width: 2.w),
             Icon(Icons.copy_rounded, size: 12.sp, color: AppColors.ink3),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The sheet's primary action.
+///
+/// Deliberately plain: a fixed height, a gradient fill and no shader effects.
+/// The grid's Try Now pills carry the shine; a full-width CTA that must stay
+/// readable in every state is not the place to risk a paint quirk.
+class _SheetCta extends StatelessWidget {
+  const _SheetCta({
+    required this.label,
+    required this.icon,
+    required this.gradient,
+    required this.glow,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final Gradient gradient;
+  final Color glow;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressScale(
+      onTap: onTap,
+      scale: 0.97,
+      child: Container(
+        width: double.infinity,
+        height: 7.h,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          gradient: gradient,
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: [
+            BoxShadow(
+              color: glow.withOpacity(0.34),
+              blurRadius: 18,
+              offset: const Offset(0, 7),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.button.copyWith(fontSize: 12.sp),
+              ),
+            ),
+            SizedBox(width: 2.4.w),
+            Icon(icon, size: 15.sp, color: Colors.white),
           ],
         ),
       ),

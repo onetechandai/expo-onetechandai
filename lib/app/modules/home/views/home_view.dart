@@ -38,8 +38,9 @@ class HomeView extends GetView<HomeController> {
                     ),
                   ),
                 ),
+                SliverToBoxAdapter(child: Obx(() => _offlineStrip())),
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(5.5.w, 2.8.h, 5.5.w, 14.h),
+                  padding: EdgeInsets.fromLTRB(5.5.w, 2.2.h, 5.5.w, 14.h),
                   sliver: Obx(() => _body()),
                 ),
               ],
@@ -94,6 +95,68 @@ class HomeView extends GetView<HomeController> {
           ),
         );
     }
+  }
+
+  /// Shown only when the catalog on screen is cached or bundled. Quiet enough
+  /// that it does not look broken at the stall, visible enough that nobody
+  /// ships an offline build by accident again.
+  Widget _offlineStrip() {
+    if (!controller.isOffline) return const SizedBox.shrink();
+
+    final busy = controller.reconnecting.value;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(5.5.w, 2.2.h, 5.5.w, 0),
+      child: PressScale(
+        onTap: busy ? null : controller.retry,
+        scale: 0.985,
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF6E6),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFF2DDB4)),
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 4.6.w,
+                height: 4.6.w,
+                child: busy
+                    ? const CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor:
+                            AlwaysStoppedAnimation(Color(0xFF9A6700)),
+                      )
+                    : Icon(
+                        Icons.wifi_off_rounded,
+                        size: 13.sp,
+                        color: const Color(0xFF9A6700),
+                      ),
+              ),
+              SizedBox(width: 3.w),
+              Expanded(
+                child: Text(
+                  busy
+                      ? 'Connecting…'
+                      : 'No connection — showing a saved catalog',
+                  style: AppText.cardSub.copyWith(
+                    color: const Color(0xFF7A5200),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (!busy)
+                Text(
+                  'RETRY',
+                  style: AppText.sectionCaps
+                      .copyWith(color: const Color(0xFF9A6700)),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   SliverGridDelegate get _grid => SliverGridDelegateWithFixedCrossAxisCount(
@@ -205,7 +268,7 @@ class _Message extends StatelessWidget {
           SizedBox(height: 1.h),
           Text(body, style: AppText.stateBody, textAlign: TextAlign.center),
           SizedBox(height: 2.h),
-          // Text(AppConstants.eventLine, style: AppText.footnote),
+          Text(AppConstants.eventLine, style: AppText.footnote),
         ],
       ),
     );
