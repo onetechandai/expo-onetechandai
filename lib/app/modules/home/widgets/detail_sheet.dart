@@ -10,10 +10,6 @@ import '../../../data/models/vision_app_model.dart';
 import '../../../data/repositories/vision_repository.dart';
 import '../controllers/home_controller.dart';
 import 'station_card.dart';
-
-/// Bottom sheet for one station. Opened with the object already in memory —
-/// the list response carries every field, so there is no second network call
-/// and no spinner between the tap and the content.
 class DetailSheet extends StatelessWidget {
   const DetailSheet({
     super.key,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -15,16 +16,8 @@ class HomeController extends GetxController {
 
   final RxList<VisionApp> items = <VisionApp>[].obs;
   final Rx<HomeState> state = HomeState.loading.obs;
-
-  /// Where the catalog on screen came from. Anything other than
-  /// [CatalogSource.live] means the network failed and the user is looking at
-  /// cached or bundled data — which has no product links in it.
   final Rx<CatalogSource> source = CatalogSource.bundled.obs;
-
-  /// True while a manual retry is in flight.
   final RxBool reconnecting = false.obs;
-
-  /// Set when the live call failed but something was still shown.
   final RxnString notice = RxnString();
 
   final ScrollController scroll = ScrollController();
@@ -133,6 +126,14 @@ class HomeController extends GetxController {
   /// problem. Never leaves a tap with nothing happening.
   Future<void> openProduct(VisionApp item) async {
     if (item.hasUrl) {
+      if (kIsWeb) {
+        // The in-app WebView has no web implementation, and a browser is
+        // already a browser: open the product in a new tab so the catalog
+        // stays open behind it. Called synchronously from the tap, so mobile
+        // browsers treat it as user-initiated and do not block it.
+        await launchUrl(Uri.parse(item.url), webOnlyWindowName: '_blank');
+        return;
+      }
       Get.toNamed(Routes.productView, arguments: item);
       return;
     }

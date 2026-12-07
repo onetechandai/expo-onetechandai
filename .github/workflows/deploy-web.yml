@@ -1,0 +1,56 @@
+#  Repository secrets required (Settings → Secrets and variables → Actions):
+#    VISION_BASE_URL   https://employee.onetechandai.com
+#    VISION_API_KEY    the Vision API key
+#    FTP_SERVER        Hostinger FTP host, e.g. ftp.onetechandai.com
+#    FTP_USERNAME      Hostinger FTP username
+#    FTP_PASSWORD      Hostinger FTP password
+#    FTP_SERVER_DIR    the subdomain's folder, ending in "/"
+#                      e.g. domains/explore.onetechandai.com/public_html/
+# ─────────────────────────────────────────────────────────────
+name: Deploy web to Hostinger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Write config from secrets
+        env:
+          VISION_BASE_URL: ${{ secrets.VISION_BASE_URL }}
+          VISION_API_KEY: ${{ secrets.VISION_API_KEY }}
+        run: |
+          mkdir -p config
+          jq -n --arg u "$VISION_BASE_URL" --arg k "$VISION_API_KEY" \
+            '{VISION_BASE_URL: $u, VISION_API_KEY: $k}' > config/prod.json
+
+      - name: Install packages
+        run: flutter pub get
+
+      - name: Build web
+        run: flutter build web --release --base-href / --dart-define-from-file=config/prod.json
+
+      - name: Upload to Hostinger
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: build/web/
+          server-dir: ${{ secrets.FTP_SERVER_DIR }}

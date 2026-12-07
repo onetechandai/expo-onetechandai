@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -10,14 +11,16 @@ import 'app/routes/app_pages.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Portrait only — the layout is a two-column phone grid by design.
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
-  SystemChrome.setSystemUIOverlayStyle(AppTheme.overlay);
+  if (!kIsWeb) {
+    // Portrait only — the layout is a two-column phone grid by design.
+    await SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]);
+    SystemChrome.setSystemUIOverlayStyle(AppTheme.overlay);
+  }
 
-  runApp(const OneTechApp());
+  runApp(kIsWeb ? const _WebPhoneFrame(child: OneTechApp()) : const OneTechApp());
 }
 
 class OneTechApp extends StatelessWidget {
@@ -44,6 +47,34 @@ class OneTechApp extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+class _WebPhoneFrame extends StatelessWidget {
+  const _WebPhoneFrame({required this.child});
+
+  final Widget child;
+
+  static const double _maxWidth = 440;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: const Color(0xFFE6ECF5),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _maxWidth),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final mq = MediaQuery.of(context);
+              return MediaQuery(
+                data: mq.copyWith(size: Size(box.maxWidth, box.maxHeight)),
+                child: ClipRect(child: child),
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 }

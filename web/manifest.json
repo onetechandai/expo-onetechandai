@@ -1,11 +1,11 @@
 {
-    "name": "exhibition_app",
-    "short_name": "exhibition_app",
+    "name": "OneTech",
+    "short_name": "OneTech",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FFFFFF",
+    "theme_color": "#2563EB",
+    "description": "One Tech & AI — explore our live products.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

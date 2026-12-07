@@ -1,0 +1,35 @@
+# ─────────────────────────────────────────────────────────────
+#  OneTech — Flutter web app on Hostinger (LiteSpeed / Apache)
+#  Copyright (c) 2026 One Tech & AI. All rights reserved.
+# ─────────────────────────────────────────────────────────────
+
+RewriteEngine On
+
+# 1. Always serve over HTTPS
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# 2. Any path that isn't a real file goes to the app
+#    (deep links and page refreshes never 404)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]
+
+# 3. Correct type for WebAssembly — without it the app can load blank
+AddType application/wasm .wasm
+
+# 4. Caching
+#    App code and entry files: always check for a new version, so an
+#    update shows on the next visit instead of days later.
+#    Images, fonts and wasm: cache for a day.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(png|jpg|jpeg|webp|svg|otf|ttf|woff2?|wasm)$">
+    Header set Cache-Control "public, max-age=86400"
+  </FilesMatch>
+  <FilesMatch "\.(html|js|json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+# 5. Don't list folder contents
+Options -Indexes
