@@ -39,7 +39,7 @@ jobs:
       - name: Build web
         run: |
           flutter build web --release \
-            --base-href /${{ github.event.repository.name }}/ \
+            --base-href / \
             --dart-define-from-file=config/prod.json
           touch build/web/.nojekyll
           cp build/web/index.html build/web/404.html
