@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -8,6 +10,40 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../controllers/splash_controller.dart';
+
+/// Every size on the splash is worked out from the space actually available
+/// (inside the safe area — notch, status bar, home indicator excluded), the
+/// same way on iPhone, Android, tablets and the web. Designed at 402 x 874
+/// (iPhone 16 Pro) and scaled from there, so short screens shrink the molecule
+/// instead of letting the texts run into each other.
+class _SplashMetrics {
+  _SplashMetrics(this.w, this.h)
+      : scale = math.min(w / 402, h / 800).clamp(0.78, 1.15).toDouble(),
+        stage = math.min(w * 0.86, h * 0.44);
+
+  final double w;
+  final double h;
+  final double scale;
+  final double stage; // halo / rings / molecule box
+
+  double get molecule => stage * 0.69;
+  double get halo => stage * 0.98;
+  double get ringInner => stage * 0.72;
+  double get ringOuter => stage * 0.88;
+
+  double get wordmark => 34 * scale;
+  double get wordmarkSpacing => -0.6 * scale;
+  double get tagline => 11.5 * scale;
+  double get taglineSpacing => 3.2 * scale;
+  double get loaderText => 10.5 * scale;
+  double get loaderSpacing => 2.4 * scale;
+
+  double get gapStageToWord => 28 * scale;
+  double get gapWordToBar => 14 * scale;
+  double get gapBarToTagline => 12 * scale;
+  double get loaderWidth => math.min(w * 0.38, 170);
+  double get bottomPad => 36 * scale;
+}
 
 class SplashView extends GetView<SplashController> {
   const SplashView({super.key});
@@ -48,35 +84,27 @@ class SplashView extends GetView<SplashController> {
             ),
           ),
 
-          Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _Stage(controller: controller),
-                SizedBox(height: 5.5.h),
-                _Wordmark(controller: controller),
-              ],
-            ),
-          ),
-
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 11.h,
-            child: _Loader(controller: controller),
-          ),
-
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 4.h,
-            child: FadeTransition(
-              opacity: controller.fadeIn(1300, 2000),
-              // child: Text(
-              //   AppConstants.eventLine,
-              //   textAlign: TextAlign.center,
-              //   style: AppText.footnote,
-              // ),
+          // Content: one column, top to bottom — nothing can overlap.
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, c) {
+                final m = _SplashMetrics(c.maxWidth, c.maxHeight);
+                return SizedBox(
+                  width: c.maxWidth,
+                  height: c.maxHeight,
+                  child: Column(
+                    children: [
+                      const Spacer(flex: 5),
+                      _Stage(controller: controller, m: m),
+                      SizedBox(height: m.gapStageToWord),
+                      _Wordmark(controller: controller, m: m),
+                      const Spacer(flex: 4),
+                      _Loader(controller: controller, m: m),
+                      SizedBox(height: m.bottomPad),
+                    ],
+                  ),
+                );
+              },
             ),
           ),
         ],
@@ -87,26 +115,26 @@ class SplashView extends GetView<SplashController> {
 
 /// The halo, the two orbit rings and the molecule itself.
 class _Stage extends StatelessWidget {
-  const _Stage({required this.controller});
+  const _Stage({required this.controller, required this.m});
 
   final SplashController controller;
+  final _SplashMetrics m;
 
   @override
   Widget build(BuildContext context) {
-    final size = 62.w;
-
     return SizedBox(
-      width: 90.w,
-      height: 90.w,
+      width: m.stage,
+      height: m.stage,
       child: Stack(
         alignment: Alignment.center,
+        clipBehavior: Clip.none,
         children: [
           // Halo — breathes in and out behind everything.
           ScaleTransition(
             scale: controller.haloScale,
             child: Container(
-              width: 88.w,
-              height: 88.w,
+              width: m.halo,
+              height: m.halo,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
@@ -125,8 +153,8 @@ class _Stage extends StatelessWidget {
           RotationTransition(
             turns: controller.ringInner,
             child: Container(
-              width: 65.w,
-              height: 65.w,
+              width: m.ringInner,
+              height: m.ringInner,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
@@ -140,8 +168,8 @@ class _Stage extends StatelessWidget {
           RotationTransition(
             turns: Tween<double>(begin: 1, end: 0).animate(controller.ringOuter),
             child: Container(
-              width: 79.w,
-              height: 79.w,
+              width: m.ringOuter,
+              height: m.ringOuter,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
@@ -162,8 +190,8 @@ class _Stage extends StatelessWidget {
               turns: controller.tumble,
               child: SvgPicture.asset(
                 AppAssets.molecule,
-                width: size,
-                height: size,
+                width: m.molecule,
+                height: m.molecule,
               ),
             ),
           ),
@@ -174,9 +202,10 @@ class _Stage extends StatelessWidget {
 }
 
 class _Wordmark extends StatelessWidget {
-  const _Wordmark({required this.controller});
+  const _Wordmark({required this.controller, required this.m});
 
   final SplashController controller;
+  final _SplashMetrics m;
 
   @override
   Widget build(BuildContext context) {
@@ -190,11 +219,20 @@ class _Wordmark extends StatelessWidget {
           end: Offset.zero,
         ).animate(fade),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(AppConstants.appName, style: AppText.splashWordmark),
-            SizedBox(height: 1.7.h),
+            Text(
+              AppConstants.appName,
+              textAlign: TextAlign.center,
+              style: AppText.splashWordmark.copyWith(
+                fontSize: m.wordmark,
+                letterSpacing: m.wordmarkSpacing,
+                height: 1.1,
+              ),
+            ),
+            SizedBox(height: m.gapWordToBar),
             Container(
-              width: 14.w,
+              width: 56 * m.scale,
               height: 5,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
@@ -203,10 +241,15 @@ class _Wordmark extends StatelessWidget {
                 ),
               ),
             ),
-            SizedBox(height: 1.5.h),
+            SizedBox(height: m.gapBarToTagline),
             Text(
               AppConstants.tagline.toUpperCase(),
-              style: AppText.splashTagline,
+              textAlign: TextAlign.center,
+              style: AppText.splashTagline.copyWith(
+                fontSize: m.tagline,
+                letterSpacing: m.taglineSpacing,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),
@@ -216,9 +259,10 @@ class _Wordmark extends StatelessWidget {
 }
 
 class _Loader extends StatelessWidget {
-  const _Loader({required this.controller});
+  const _Loader({required this.controller, required this.m});
 
   final SplashController controller;
+  final _SplashMetrics m;
 
   @override
   Widget build(BuildContext context) {
@@ -227,9 +271,10 @@ class _Loader extends StatelessWidget {
     return FadeTransition(
       opacity: fade,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width: 38.w,
+            width: m.loaderWidth,
             height: 4,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(999),
@@ -267,8 +312,15 @@ class _Loader extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(height: 1.6.h),
-          Text('LOADING EXPERIENCES', style: AppText.sectionCaps),
+          SizedBox(height: 12 * m.scale),
+          Text(
+            'LOADING EXPERIENCES',
+            textAlign: TextAlign.center,
+            style: AppText.sectionCaps.copyWith(
+              fontSize: m.loaderText,
+              letterSpacing: m.loaderSpacing,
+            ),
+          ),
         ],
       ),
     );
